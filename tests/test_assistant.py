@@ -108,16 +108,16 @@ def test_question_that_the_report_does_not_answer(index):
 
 @pytest.mark.parametrize("reply", ["", "Hej!", "[]", '{"annat": 1}'])
 def test_unusable_reply_is_an_error(index, reply):
-    with pytest.raises(ModelError, match="expected format"):
+    with pytest.raises(ModelError, match="rätt format"):
         answer_question(index, "Hur stora är it-kostnaderna?", chat=lambda *_: reply)
 
 
 def test_command_line_separates_ai_text_from_quotes(report_path, capsys, monkeypatch):
-    monkeypatch.setattr(assistant.answer_question, "__defaults__", ("m", replying([("Det var 40 miljarder.", [1])])))
+    monkeypatch.setattr(ollama_client, "chat", replying([("Det var 40 miljarder.", [1])]))
     assert assistant.main([str(report_path), "Hur stora är it-kostnaderna?"]) == 0
     output = capsys.readouterr().out
     assert "1. AI: Det var 40 miljarder." in output
-    assert f'Report: "{COST}"' in output
+    assert f'Rapporten: "{COST}"' in output
 
 
 @pytest.fixture
@@ -132,12 +132,17 @@ def fake_ollama(monkeypatch):
             self.end_headers()
             self.wfile.write(json.dumps(state["reply"]).encode())
 
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(state["reply"]).encode())
+
         def log_message(self, *_):
             pass
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setattr(ollama_client, "_URL", f"http://127.0.0.1:{server.server_port}/api/chat")
+    monkeypatch.setattr(ollama_client, "_URL", f"http://127.0.0.1:{server.server_port}")
     yield state
     server.shutdown()
     server.server_close()
@@ -150,6 +155,17 @@ def test_client_sends_the_schema_and_returns_the_reply(fake_ollama):
     assert fake_ollama["request"]["messages"][1]["content"] == "fråga"
 
 
+def test_only_local_chat_models_are_listed(fake_ollama):
+    names = ["qwen3:4b", "nomic-embed-text:latest", "gpt-oss:120b-cloud", "llama3.2:3b"]
+    fake_ollama["reply"] = {"models": [{"name": name} for name in names]}
+    assert ollama_client.list_models() == ["llama3.2:3b", "qwen3:4b"]
+
+
+def test_no_models_are_listed_when_ollama_is_not_running(monkeypatch):
+    monkeypatch.setattr(ollama_client, "_URL", "http://127.0.0.1:1")
+    assert ollama_client.list_models() == []
+
+
 def test_client_explains_a_missing_model(fake_ollama):
     fake_ollama["status"] = 404
     with pytest.raises(ModelError, match="ollama pull m"):
@@ -158,17 +174,17 @@ def test_client_explains_a_missing_model(fake_ollama):
 
 def test_client_refuses_an_answer_that_was_cut_off(fake_ollama):
     fake_ollama["reply"] = {"message": {"content": '{"svar'}, "done_reason": "length"}
-    with pytest.raises(ModelError, match="cut off"):
+    with pytest.raises(ModelError, match="klipptes av"):
         ollama_client.chat("m", "", "", {})
 
 
 def test_client_explains_that_ollama_is_not_running(monkeypatch):
-    monkeypatch.setattr(ollama_client, "_URL", "http://127.0.0.1:1/api/chat")
-    with pytest.raises(ModelError, match="Start the Ollama app"):
+    monkeypatch.setattr(ollama_client, "_URL", "http://127.0.0.1:1")
+    with pytest.raises(ModelError, match="Starta appen Ollama"):
         ollama_client.chat("m", "", "", {})
 
 
 def test_client_refuses_cloud_models(fake_ollama):
-    with pytest.raises(ModelError, match="runs in the cloud"):
+    with pytest.raises(ModelError, match="körs i molnet"):
         ollama_client.chat("gpt-oss:120b-cloud", "", "", {})
     assert "request" not in fake_ollama

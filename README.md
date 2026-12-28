@@ -2,8 +2,7 @@
 
 AI-powered analysis of Swedish public sector audit reports.
 
-> **Status:** early development. PDF reports can be read, analysed with fixed rules and questioned through a
-> local AI model. The user interface is not implemented yet.
+> **Status:** the application works. A broader quality evaluation remains.
 
 ## Purpose
 
@@ -34,6 +33,7 @@ repository.
 ## Project structure
 
 ```text
+app.py                User interface
 audit_intelligence/   Application code
 data/reports/         Report PDFs (local only, ignored by Git)
 docs/                 Documentation
@@ -59,8 +59,24 @@ ollama pull qwen3:4b
 
 ## Usage
 
-Download the report as described in [data/reports/README.md](data/reports/README.md). Show a summary of the file, or
-the text of one page:
+Download the report as described in [data/reports/README.md](data/reports/README.md), or upload another PDF in the
+application. Start the application:
+
+```powershell
+python -m streamlit run app.py
+```
+
+It opens in the browser, and only this computer can reach it. The interface is in Swedish and has three tabs:
+
+- **Översikt:** number of findings and the recommendations.
+- **Fynd:** all findings by category, with search.
+- **Fråga rapporten:** questions to the local AI model. Ollama must be running.
+
+Every quote has a button that shows the page in the original report.
+
+### Command line
+
+The same functions are available in the terminal. Show a summary of the file, or the text of one page:
 
 ```powershell
 python -m audit_intelligence.pdf_reader data/reports/rir-2026-29.pdf
@@ -119,7 +135,7 @@ python -m pytest
 - [x] 2. PDF ingestion
 - [x] 3. Document analysis
 - [x] 4. Local AI with source references
-- [ ] 5. User interface
+- [x] 5. User interface
 - [ ] 6. Tests and quality
 - [ ] 7. Documentation and portfolio
 

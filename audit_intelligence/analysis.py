@@ -22,7 +22,13 @@ CONCLUSION = "conclusion"
 PROBLEM = "problem"
 RISK = "risk"
 AMOUNT = "amount"
-CATEGORIES = (RECOMMENDATION, CONCLUSION, PROBLEM, RISK, AMOUNT)
+CATEGORIES = {  # Category and the name shown to the user
+    RECOMMENDATION: "Rekommendationer",
+    CONCLUSION: "Slutsatser",
+    PROBLEM: "Problem",
+    RISK: "Risker",
+    AMOUNT: "Belopp",
+}
 
 _RULES = {
     # The auditor speaks in its own name.
@@ -97,11 +103,11 @@ def analyse(report: Report) -> list[Finding]:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Find problems, risks, conclusions, amounts and recommendations.")
-    parser.add_argument("pdf", help="path to the PDF file")
-    parser.add_argument("--category", choices=CATEGORIES, help="show only this category")
+    parser = argparse.ArgumentParser(description="Hitta problem, risker, slutsatser, belopp och rekommendationer.")
+    parser.add_argument("pdf", help="sökväg till PDF-filen")
+    parser.add_argument("--category", choices=CATEGORIES, help="visa bara den här kategorin")
     parser.add_argument(
-        "--all", action="store_true", help="include all chapters, not only the summary and the conclusions"
+        "--all", action="store_true", help="ta med alla kapitel, inte bara sammanfattningen och slutsatserna"
     )
     options = parser.parse_args(arguments)
 
@@ -111,7 +117,7 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         report = read_pdf(options.pdf)
     except PdfReadError as error:
-        print(f"Error: {error}", file=sys.stderr)
+        print(f"Fel: {error}", file=sys.stderr)
         return 1
 
     findings = analyse(report)
@@ -119,7 +125,7 @@ def main(arguments: list[str] | None = None) -> int:
         matches = [finding for finding in findings if finding.category == category]
         # Amounts are few and mostly outside the conclusions, so they are always shown.
         shown = [f for f in matches if f.is_key or options.all or category == AMOUNT]
-        print(f"\n=== {category.upper()}: {len(shown)} of {len(matches)} shown ===")
+        print(f"\n=== {CATEGORIES[category].upper()}: visar {len(shown)} av {len(matches)} ===")
         for finding in shown:
             print(f"\n- {finding.text}\n  [{report.cite(finding.pages)}; {finding.section}]")
     return 0

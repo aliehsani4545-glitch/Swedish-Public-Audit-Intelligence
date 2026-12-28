@@ -82,16 +82,17 @@ def _parse(reply: str) -> dict:
     try:
         data = json.loads(reply)
     except ValueError as error:
-        raise ModelError("The model did not answer in the expected format. Try again or use another model.") from error
+        raise ModelError("Modellen svarade inte i rätt format. Försök igen eller välj en annan modell.") from error
     if not isinstance(data, dict) or not isinstance(data.get("svar"), list):
-        raise ModelError("The model did not answer in the expected format. Try again or use another model.")
+        raise ModelError("Modellen svarade inte i rätt format. Försök igen eller välj en annan modell.")
     return data
 
 
 def answer_question(
-    index: SearchIndex, question: str, model: str = DEFAULT_MODEL, chat: ChatFunction = ollama_client.chat
+    index: SearchIndex, question: str, model: str = DEFAULT_MODEL, chat: ChatFunction | None = None
 ) -> Answer:
     """Answer a question about the report. Raises ModelError if the model cannot be used."""
+    chat = chat or ollama_client.chat
     results = index.search(question)
     if not results:
         return Answer(statements=(), removed=0)
@@ -129,10 +130,10 @@ def answer_question(
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Ask a question about a report. The model runs on this computer.")
-    parser.add_argument("pdf", help="path to the PDF file")
-    parser.add_argument("question", help="the question, in quotation marks")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"name of an Ollama model (default: {DEFAULT_MODEL})")
+    parser = argparse.ArgumentParser(description="Ställ en fråga om en rapport. Modellen körs på den här datorn.")
+    parser.add_argument("pdf", help="sökväg till PDF-filen")
+    parser.add_argument("question", help="frågan, inom citattecken")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"namn på en modell i Ollama (förval: {DEFAULT_MODEL})")
     options = parser.parse_args(arguments)
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -140,22 +141,22 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         report = read_pdf(options.pdf)
-        print("Thinking. This can take a few minutes...", file=sys.stderr)
+        print("Arbetar. Det kan ta några minuter...", file=sys.stderr)
         answer = answer_question(SearchIndex(report), options.question, options.model)
     except (PdfReadError, ModelError) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        print(f"Fel: {error}", file=sys.stderr)
         return 1
 
     if not answer.statements:
-        print("No supported answer was found in the report.")
+        print("Inget svar med stöd i rapporten hittades.")
     for number, statement in enumerate(answer.statements, start=1):
         print(f"\n{number}. AI: {statement.text}")
         for source in statement.sources:
-            print(f'   Report: "{source.text}"\n   [{report.cite(source.pages)}]')
+            print(f'   Rapporten: "{source.text}"\n   [{report.cite(source.pages)}]')
     if answer.removed:
-        print(f"\nStatements removed by the source check: {answer.removed}")
+        print(f"\nPåståenden som källkontrollen tog bort: {answer.removed}")
     if answer.statements:
-        print("\nThe AI wrote the statements. The quotes are from the report. Compare them before you use the answer.")
+        print("\nAI:n har skrivit påståendena. Citaten är från rapporten. Jämför dem innan du använder svaret.")
     return 0
 
 

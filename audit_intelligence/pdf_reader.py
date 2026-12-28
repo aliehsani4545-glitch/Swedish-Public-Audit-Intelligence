@@ -77,16 +77,16 @@ class Report:
     def page(self, number: int) -> Page:
         """Return a page by its number in the PDF, starting at 1."""
         if not 1 <= number <= len(self.pages):
-            raise ValueError(f"Page {number} does not exist. The report has {len(self.pages)} pages.")
+            raise ValueError(f"Sidan {number} finns inte. Rapporten har {len(self.pages)} sidor.")
         return self.pages[number - 1]
 
     def cite(self, numbers: tuple[int, ...]) -> str:
-        """Page reference with the page label first: "p. 4 (PDF page 6)"."""
+        """Page reference with the page label first: "s. 4 (PDF-sida 6)"."""
         pdf = ", ".join(map(str, numbers))
         labels = [self.page(number).label for number in numbers]
         if not all(labels) or labels == [str(number) for number in numbers]:
-            return f"PDF page {pdf}"
-        return f"p. {', '.join(labels)} (PDF page {pdf})"
+            return f"PDF-sida {pdf}"
+        return f"s. {', '.join(labels)} (PDF-sida {pdf})"
 
 
 def _read_blocks(page: pymupdf.Page) -> list[tuple[float, bool, str]]:
@@ -144,20 +144,20 @@ def read_pdf(path: str | Path) -> Report:
     """Read every page of a PDF. Raises PdfReadError if the file cannot be used."""
     path = Path(path)
     if not path.is_file():
-        raise PdfReadError(f"File not found: {path}")
+        raise PdfReadError(f"Filen hittades inte: {path}")
 
     try:
         with path.open("rb") as file:
             is_pdf = b"%PDF-" in file.read(1024)
     except OSError as error:
-        raise PdfReadError(f"The file could not be opened: {path.name}") from error
+        raise PdfReadError(f"Filen kunde inte öppnas: {path.name}") from error
     if not is_pdf:
-        raise PdfReadError(f"The file is not a PDF: {path.name}")
+        raise PdfReadError(f"Filen är inte en PDF: {path.name}")
 
     try:
         with pymupdf.open(path, filetype="pdf") as document:
             if document.needs_pass:
-                raise PdfReadError(f"The PDF is password-protected: {path.name}")
+                raise PdfReadError(f"PDF-filen är lösenordsskyddad: {path.name}")
             pages = tuple(
                 Page(
                     number=index,
@@ -172,20 +172,20 @@ def read_pdf(path: str | Path) -> Report:
     except PdfReadError:
         raise
     except Exception as error:  # MuPDF raises several unrelated types for damaged files.
-        raise PdfReadError(f"The PDF is damaged and could not be read: {path.name}") from error
+        raise PdfReadError(f"PDF-filen är skadad och kunde inte läsas: {path.name}") from error
 
     if not pages:
-        raise PdfReadError(f"The PDF has no pages: {path.name}")
+        raise PdfReadError(f"PDF-filen har inga sidor: {path.name}")
     if all(page.is_empty for page in pages):
-        raise PdfReadError(f"The PDF has no readable text. It may be a scanned document: {path.name}")
+        raise PdfReadError(f"PDF-filen har ingen läsbar text. Den kan vara skannad: {path.name}")
 
     return Report(file_name=path.name, title=title.strip(), pages=pages, paragraphs=paragraphs, repaired=repaired)
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Read a PDF report and show what was extracted.")
-    parser.add_argument("pdf", help="path to the PDF file")
-    parser.add_argument("--page", type=int, help="show the text of this page (position in the PDF, from 1)")
+    parser = argparse.ArgumentParser(description="Läs en PDF-rapport och visa vad som hämtades.")
+    parser.add_argument("pdf", help="sökväg till PDF-filen")
+    parser.add_argument("--page", type=int, help="visa texten på den här sidan (ordning i PDF-filen, från 1)")
     options = parser.parse_args(arguments)
 
     # A Windows console may not support every character in a report.
@@ -196,22 +196,22 @@ def main(arguments: list[str] | None = None) -> int:
         report = read_pdf(options.pdf)
         page = report.page(options.page) if options.page is not None else None
     except (PdfReadError, ValueError) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        print(f"Fel: {error}", file=sys.stderr)
         return 1
 
     if page is not None:
-        label = f" (label {page.label})" if page.label else ""
-        print(f"--- PDF page {page.number}{label} ---")
-        print(page.text or "[no text on this page]")
+        label = f" (sidnummer {page.label})" if page.label else ""
+        print(f"--- PDF-sida {page.number}{label} ---")
+        print(page.text or "[ingen text på sidan]")
         return 0
 
-    print(f"File:               {report.file_name}")
-    print(f"Title:              {report.title or '(none in the PDF)'}")
-    print(f"Pages:              {len(report.pages)}")
-    print(f"Characters:         {sum(len(p.text) for p in report.pages)}")
-    print(f"Pages without text: {', '.join(map(str, report.empty_pages)) or 'none'}")
+    print(f"Fil:              {report.file_name}")
+    print(f"Titel:            {report.title or '(saknas i PDF-filen)'}")
+    print(f"Sidor:            {len(report.pages)}")
+    print(f"Tecken:           {sum(len(p.text) for p in report.pages)}")
+    print(f"Sidor utan text:  {', '.join(map(str, report.empty_pages)) or 'inga'}")
     if report.repaired:
-        print("Warning: the PDF was damaged and has been repaired. Content may be missing.")
+        print("Varning: PDF-filen var skadad och har reparerats. Innehåll kan saknas.")
     return 0
 
 

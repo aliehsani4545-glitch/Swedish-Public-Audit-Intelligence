@@ -61,12 +61,12 @@ def test_page_labels_are_kept_apart_from_pdf_page_numbers(tmp_path):
 @pytest.mark.parametrize("number", [0, -1, 3])
 def test_page_that_does_not_exist_is_refused(tmp_path, number):
     report = read_pdf(make_pdf(tmp_path / "r.pdf", ["Ett", "Två"]))
-    with pytest.raises(ValueError, match="does not exist"):
+    with pytest.raises(ValueError, match="finns inte"):
         report.page(number)
 
 
 def test_missing_file(tmp_path):
-    with pytest.raises(PdfReadError, match="File not found"):
+    with pytest.raises(PdfReadError, match="hittades inte"):
         read_pdf(tmp_path / "missing.pdf")
 
 
@@ -74,7 +74,7 @@ def test_missing_file(tmp_path):
 def test_file_that_is_not_a_pdf(tmp_path, content):
     path = tmp_path / "fake.pdf"
     path.write_bytes(content)
-    with pytest.raises(PdfReadError, match="not a PDF"):
+    with pytest.raises(PdfReadError, match="inte en PDF"):
         read_pdf(path)
 
 
@@ -96,12 +96,12 @@ def test_password_protected_pdf(tmp_path):
     path = make_pdf(
         tmp_path / "locked.pdf", ["Hemligt"], encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o"
     )
-    with pytest.raises(PdfReadError, match="password-protected"):
+    with pytest.raises(PdfReadError, match="lösenordsskyddad"):
         read_pdf(path)
 
 
 def test_pdf_without_any_text(tmp_path):
-    with pytest.raises(PdfReadError, match="no readable text"):
+    with pytest.raises(PdfReadError, match="ingen läsbar text"):
         read_pdf(make_pdf(tmp_path / "scanned.pdf", ["", ""]))
 
 
@@ -110,13 +110,13 @@ def test_command_line_summary_and_page(tmp_path, capsys):
 
     assert main([path]) == 0
     summary = capsys.readouterr().out
-    assert "Pages:              3" in summary
-    assert "Pages without text: 2" in summary
+    assert "Sidor:            3" in summary
+    assert "Sidor utan text:  2" in summary
 
     assert main([path, "--page", "3"]) == 0
-    assert capsys.readouterr().out == "--- PDF page 3 ---\nTre\n"
+    assert capsys.readouterr().out == "--- PDF-sida 3 ---\nTre\n"
 
 
 def test_command_line_error_has_no_traceback(tmp_path, capsys):
     assert main([str(tmp_path / "missing.pdf")]) == 1
-    assert capsys.readouterr().err.startswith("Error: File not found")
+    assert capsys.readouterr().err.startswith("Fel: Filen hittades inte")

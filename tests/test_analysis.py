@@ -127,20 +127,20 @@ def test_footnote_markers_are_removed_but_other_numbers_are_kept(tmp_path):
 
 
 def test_citation_shows_page_label_and_pdf_page(report_path, tmp_path):
-    assert read_pdf(report_path).cite((2, 3)) == "p. 12, 13 (PDF page 2, 3)"
+    assert read_pdf(report_path).cite((2, 3)) == "s. 12, 13 (PDF-sida 2, 3)"
     unlabelled = read_pdf(make_report(tmp_path / "r.pdf", [[(BODY, "Text.")]]))
-    assert unlabelled.cite((1,)).endswith("(PDF page 1)")
+    assert unlabelled.cite((1,)).endswith("(PDF-sida 1)")
 
 
 def test_command_line_hides_other_chapters_unless_asked(report_path, capsys):
     assert main([str(report_path), "--category", PROBLEM]) == 0
-    assert "0 of 1 shown" in capsys.readouterr().out
+    assert "visar 0 av 1" in capsys.readouterr().out
     assert main([str(report_path), "--category", PROBLEM, "--all"]) == 0
     output = capsys.readouterr().out
     assert "Flera myndigheter saknar en plan" in output
-    assert "[p. 12 (PDF page 2); 1 Bakgrund]" in output
+    assert "[s. 12 (PDF-sida 2); 1 Bakgrund]" in output
 
 
 def test_command_line_error(tmp_path, capsys):
     assert main([str(tmp_path / "missing.pdf")]) == 1
-    assert capsys.readouterr().err.startswith("Error:")
+    assert capsys.readouterr().err.startswith("Fel:")
