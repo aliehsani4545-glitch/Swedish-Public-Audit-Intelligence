@@ -1,0 +1,4 @@
+# Requires Python 3.11 or later
+PyMuPDF>=2.3,<3       # PDF text extraction with page numbers
+streamlit>=1.69,<2    # User interface
+pytest>=9.2,<10       # Tests
