@@ -2,8 +2,8 @@
 
 AI-powered analysis of Swedish public sector audit reports.
 
-> **Status:** early development. PDF reports can be read page by page. Analysis and AI features are not
-> implemented yet.
+> **Status:** early development. PDF reports can be read and analysed with fixed rules. AI features and
+> the user interface are not implemented yet.
 
 ## Purpose
 
@@ -63,6 +63,27 @@ python -m audit_intelligence.pdf_reader data/reports/rir-2026-29.pdf --page 4
 
 Page numbers are positions in the PDF file, starting at 1. They can differ from the numbers printed on the pages.
 
+Find recommendations, conclusions, problems, risks and amounts:
+
+```powershell
+python -m audit_intelligence.analysis data/reports/rir-2026-29.pdf
+python -m audit_intelligence.analysis data/reports/rir-2026-29.pdf --category risk --all
+```
+
+By default, only findings from the summary and the conclusions are shown, together with all amounts. `--all` includes
+every chapter.
+
+### How the analysis works
+
+Every finding is quoted from the report with its page numbers. Nothing is rewritten or interpreted, and no AI is used
+in this step. Fixed word rules choose the sentences, for example "risk" or "Riksrevisionen bedömer". This has limits:
+
+- A finding means that the report uses the wording, not that the sentence is important.
+- Problems and risks described in other words are missed.
+- One sentence can belong to several categories.
+- Diagrams are not read. Amounts in tables are found only when a full sentence states them.
+- The rules are written for reports in Swedish with the layout Riksrevisionen uses.
+
 Run the tests:
 
 ```powershell
@@ -73,7 +94,7 @@ python -m pytest
 
 - [x] 1. Project structure
 - [x] 2. PDF ingestion
-- [ ] 3. Document analysis
+- [x] 3. Document analysis
 - [ ] 4. Local AI with source references
 - [ ] 5. User interface
 - [ ] 6. Tests and quality

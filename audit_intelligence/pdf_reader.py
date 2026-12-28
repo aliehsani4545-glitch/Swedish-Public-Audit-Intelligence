@@ -9,7 +9,9 @@ Show a summary, or the text of one page, from the project root:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +19,12 @@ import pymupdf
 
 # Split ligatures such as "ﬁ" into normal letters so that words can be searched.
 _TEXT_FLAGS = pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES
+
+# Kinds of paragraphs, decided by how the text size compares with the size most of the report is set in.
+BODY = "body"
+HEADING = "heading"
+NOTE = "note"  # Footnotes
+OTHER = "other"  # Tables, captions, page headers and similar
 
 # Problems are reported through PdfReadError and Report.repaired instead of MuPDF's own console messages.
 pymupdf.TOOLS.mupdf_display_errors(False)
@@ -42,12 +50,23 @@ class Page:
 
 
 @dataclass(frozen=True)
+class Paragraph:
+    """A block of text on one page, without line breaks and footnote markers."""
+
+    page: int  # Position in the PDF file, starting at 1.
+    kind: str  # BODY, HEADING, NOTE or OTHER
+    size: float  # Text size in points. A larger heading is a higher level.
+    text: str
+
+
+@dataclass(frozen=True)
 class Report:
     """The text of a report, page by page."""
 
     file_name: str
     title: str  # From the PDF metadata, or "" if there is none.
     pages: tuple[Page, ...]
+    paragraphs: tuple[Paragraph, ...]  # The same text in reading order, divided by kind.
     repaired: bool  # True if the file was damaged and had to be repaired: content may be missing.
 
     @property
@@ -60,6 +79,65 @@ class Report:
         if not 1 <= number <= len(self.pages):
             raise ValueError(f"Page {number} does not exist. The report has {len(self.pages)} pages.")
         return self.pages[number - 1]
+
+    def cite(self, numbers: tuple[int, ...]) -> str:
+        """Page reference with the page label first: "p. 4 (PDF page 6)"."""
+        pdf = ", ".join(map(str, numbers))
+        labels = [self.page(number).label for number in numbers]
+        if not all(labels) or labels == [str(number) for number in numbers]:
+            return f"PDF page {pdf}"
+        return f"p. {', '.join(labels)} (PDF page {pdf})"
+
+
+def _read_blocks(page: pymupdf.Page) -> list[tuple[float, bool, str]]:
+    """Return (text size, starts with a note number, text) for each text block on a page."""
+    blocks = []
+    for block in page.get_text("dict", flags=_TEXT_FLAGS)["blocks"]:
+        spans = [span for line in block.get("lines", []) for span in line["spans"] if span["text"].strip()]
+        if not spans:
+            continue
+        sizes: Counter[float] = Counter()
+        for span in spans:
+            sizes[round(span["size"], 1)] += len(span["text"].strip())
+        size = sizes.most_common(1)[0][0]
+
+        def is_marker(span: dict) -> bool:
+            return span["text"].strip().isdigit() and span["size"] < 0.8 * size
+
+        text = ""
+        for line in block["lines"]:
+            line_text = "".join(span["text"] for span in line["spans"] if not is_marker(span))
+            # A line that ends in "it-" continues the word. A line that ends in "informations- " does not.
+            text += line_text if line_text.endswith("-") else line_text + " "
+        text = re.sub(r"\s+", " ", text).strip()
+        if text:
+            blocks.append((size, is_marker(spans[0]), text))
+    return blocks
+
+
+def _classify(pages: list[list[tuple[float, bool, str]]]) -> tuple[Paragraph, ...]:
+    """Decide the kind of every block. The most common text size in the report is the body text."""
+    sizes: Counter[float] = Counter()
+    for blocks in pages:
+        for size, _, text in blocks:
+            sizes[size] += len(text)
+    if not sizes:
+        return ()
+    body_size = sizes.most_common(1)[0][0]
+
+    paragraphs = []
+    for number, blocks in enumerate(pages, start=1):
+        for size, starts_with_marker, text in blocks:
+            if body_size - 0.6 <= size < body_size + 1:  # Fact boxes are often set slightly smaller.
+                kind = BODY
+            elif size >= body_size + 1:
+                kind = HEADING
+            elif starts_with_marker:
+                kind = NOTE
+            else:
+                kind = OTHER
+            paragraphs.append(Paragraph(page=number, kind=kind, size=size, text=text))
+    return tuple(paragraphs)
 
 
 def read_pdf(path: str | Path) -> Report:
@@ -88,6 +166,7 @@ def read_pdf(path: str | Path) -> Report:
                 )
                 for index, page in enumerate(document, start=1)
             )
+            paragraphs = _classify([_read_blocks(page) for page in document])
             title = (document.metadata or {}).get("title") or ""
             repaired = bool(document.is_repaired)
     except PdfReadError:
@@ -100,7 +179,7 @@ def read_pdf(path: str | Path) -> Report:
     if all(page.is_empty for page in pages):
         raise PdfReadError(f"The PDF has no readable text. It may be a scanned document: {path.name}")
 
-    return Report(file_name=path.name, title=title.strip(), pages=pages, repaired=repaired)
+    return Report(file_name=path.name, title=title.strip(), pages=pages, paragraphs=paragraphs, repaired=repaired)
 
 
 def main(arguments: list[str] | None = None) -> int:
