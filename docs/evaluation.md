@@ -30,8 +30,10 @@ review was made with AI assistance and not by an independent person.
 - "Myndigheterna med stor it-organisation har svårast att tillgodose behovet av teknisk specialistkompetens och
   juridisk kompetens." The report says this only about legal competence (p. 53).
 
-**Three statements are misleading:**
+**Four statements are misleading:**
 
+- "Konsulter generellt sett är omkring 80–100 procent dyrare ..." is stated as a fact. The report describes it as an
+  estimate from a couple of the agencies that were interviewed (p. 55).
 - "Endast cirka fem procent av myndigheterna ..." applies only to the agencies that have such a need (p. 45).
 - One statement about obstacles to AI is based on a passage about private cloud services (p. 31).
 - One statement presents an argument in the report (p. 64) as a formal recommendation.
