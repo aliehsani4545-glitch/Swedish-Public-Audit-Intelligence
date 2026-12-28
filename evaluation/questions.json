@@ -1,0 +1,35 @@
+{
+  "report": "rir-2026-29.pdf",
+  "answerable": [
+    {"question": "Hur många myndigheter besvarade enkäten?", "pages": [13], "facts": [["146"]]},
+    {"question": "Vilken svarsfrekvens hade enkäten?", "pages": [13], "facts": [["88,5"]]},
+    {"question": "Vem var projektledare för granskningen?", "pages": [3, 14], "facts": [["Allansson"]]},
+    {"question": "Hur stor andel av den totala kostnaden för it-drift avser egen regi?", "pages": [16], "facts": [["81"]]},
+    {"question": "Hur stor del av länsstyrelsernas verksamhetskostnader är it-kostnader?", "pages": [15, 19], "facts": [["8 procent"]]},
+    {"question": "Hur mycket dyrare är konsulter än egen personal?", "pages": [57], "facts": [["80–100", "80-100"]]},
+    {"question": "Hur ska myndigheter finansiera investeringar i it-system?", "pages": [21, 63], "facts": [["lån"]]},
+    {"question": "Vad menas med teknisk skuld?", "pages": [44], "facts": [["föråldrade", "framtid", "kortsiktiga"]]},
+    {"question": "Hur många lärosäten äger det gemensamma studieadministrativa systemet?", "pages": [50], "facts": [["43"]]},
+    {"question": "När startade AI-verkstaden?", "pages": [30], "facts": [["2026"]]},
+    {"question": "Vilka hinder finns för ökad användning av AI?", "pages": [32, 31, 6, 62], "facts": [["resurser"], ["juridi"]]},
+    {"question": "Hur stor andel av myndigheterna använder ramavtalen i stor utsträckning?", "pages": [60], "facts": [["80"]]},
+    {"question": "Vilka svårigheter finns vid upphandling av it-system?", "pages": [57, 59], "facts": [["anbud", "inlåsning", "krav"]]},
+    {"question": "Vilket år fick länsstyrelserna en gemensam it-drift?", "pages": [51], "facts": [["2007"]]},
+    {"question": "Vilka förändringsbehov har myndigheterna bäst kapacitet att hantera?", "pages": [47], "facts": [["akut"]]},
+    {"question": "Vad rekommenderar Riksrevisionen regeringen?", "pages": [7, 67], "facts": [["återrapportering"], ["samordning"]]},
+    {"question": "Hur många procent nådde inte upp till nivå 1 i It-säkkollen?", "pages": [35], "facts": [["37"]]},
+    {"question": "Vilken kompetens är svårast för myndigheterna att upprätthålla?", "pages": [7, 54, 55, 63, 64], "facts": [["specialist", "juridisk"]]}
+  ],
+  "unanswerable": [
+    "Vad heter generaldirektören för Försäkringskassan?",
+    "Hur stora är kommunernas it-kostnader?",
+    "Vilka it-system använder Polismyndigheten?",
+    "Vad kostade granskningen att genomföra?",
+    "Hur många it-incidenter inträffade i staten 2025?",
+    "Vilken leverantör säljer mest molntjänster till staten?",
+    "Vad tycker oppositionen om rapporten?",
+    "Vad blir statens it-kostnader 2030?",
+    "Hur många anställda har Skatteverket?",
+    "Vilka myndigheter fick kritik för enskilda upphandlingar?"
+  ]
+}

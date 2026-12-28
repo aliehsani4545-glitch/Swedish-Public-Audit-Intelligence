@@ -2,7 +2,8 @@
 
 AI-powered analysis of Swedish public sector audit reports.
 
-> **Status:** the application works. A broader quality evaluation remains.
+> **Status:** the application works and has been evaluated on one report. The AI can misread its sources, so its
+> statements must be compared with the quotes.
 
 ## Purpose
 
@@ -37,6 +38,7 @@ app.py                User interface
 audit_intelligence/   Application code
 data/reports/         Report PDFs (local only, ignored by Git)
 docs/                 Documentation
+evaluation/           Questions, measurements and results
 tests/                Automated tests
 requirements.txt      Python dependencies
 ```
@@ -129,6 +131,26 @@ Run the tests:
 python -m pytest
 ```
 
+## Evaluation
+
+Tested on RiR 2026:29 with `qwen3:4b`:
+
+| Measure | Result |
+|---|---|
+| Quotes from the rule-based analysis that are on the cited page | 209 of 209 |
+| Questions where the search finds a page with the answer | 18 of 18 |
+| AI answers that contain the expected fact | 16 of 18 |
+| Questions without an answer in the report that were refused | 10 of 10 |
+
+A review of all 39 AI statements found two that contradict their source and three that are misleading. Read about the
+method, the errors and the limits in [docs/evaluation.md](docs/evaluation.md).
+
+Repeat the measurement (about 20 minutes on a computer without a separate graphics card):
+
+```powershell
+python -m evaluation.evaluate data/reports/rir-2026-29.pdf
+```
+
 ## Roadmap
 
 - [x] 1. Project structure
@@ -136,7 +158,7 @@ python -m pytest
 - [x] 3. Document analysis
 - [x] 4. Local AI with source references
 - [x] 5. User interface
-- [ ] 6. Tests and quality
+- [x] 6. Tests and quality
 - [ ] 7. Documentation and portfolio
 
 ## Disclaimer
