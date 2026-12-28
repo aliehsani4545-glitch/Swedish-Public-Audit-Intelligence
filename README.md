@@ -2,8 +2,8 @@
 
 AI-powered analysis of Swedish public sector audit reports.
 
-> **Status:** early development. PDF reports can be read and analysed with fixed rules. AI features and
-> the user interface are not implemented yet.
+> **Status:** early development. PDF reports can be read, analysed with fixed rules and questioned through a
+> local AI model. The user interface is not implemented yet.
 
 ## Purpose
 
@@ -29,7 +29,7 @@ repository.
 - Python 3.11 or later
 - PyMuPDF for PDF text extraction
 - Streamlit for the user interface
-- A local language model, for example through Ollama (planned; no paid API)
+- A local language model through [Ollama](https://ollama.com) (no paid API)
 
 ## Project structure
 
@@ -49,6 +49,12 @@ In PowerShell, from the project root:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
+
+To ask questions, also install [Ollama](https://ollama.com) and download the default model (2.5 GB):
+
+```powershell
+ollama pull qwen3:4b
 ```
 
 ## Usage
@@ -84,6 +90,23 @@ in this step. Fixed word rules choose the sentences, for example "risk" or "Riks
 - Diagrams are not read. Amounts in tables are found only when a full sentence states them.
 - The rules are written for reports in Swedish with the layout Riksrevisionen uses.
 
+Ask a question. Use `--model` to choose another installed Ollama model:
+
+```powershell
+python -m audit_intelligence.assistant data/reports/rir-2026-29.pdf "Hur stora är statens it-kostnader?"
+```
+
+### How questions are answered
+
+1. The program finds the six passages that best match the question. This search uses no AI.
+2. The local model gets the sentences in these passages, numbered. It writes short statements and names the sentences
+   that support each one.
+3. The program takes the quotes and page numbers from the report, never from the model. It removes statements that
+   refer to a sentence that does not exist, or that contain numbers missing from the source.
+
+The checks do not prove that a statement interprets its source correctly, so each one is shown with its quote. Compare
+them before you use the answer. The report and the questions stay on the computer: cloud models are refused.
+
 Run the tests:
 
 ```powershell
@@ -95,7 +118,7 @@ python -m pytest
 - [x] 1. Project structure
 - [x] 2. PDF ingestion
 - [x] 3. Document analysis
-- [ ] 4. Local AI with source references
+- [x] 4. Local AI with source references
 - [ ] 5. User interface
 - [ ] 6. Tests and quality
 - [ ] 7. Documentation and portfolio

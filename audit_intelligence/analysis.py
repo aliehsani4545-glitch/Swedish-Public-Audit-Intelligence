@@ -12,10 +12,10 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
-from audit_intelligence.pdf_reader import BODY, HEADING, Paragraph, PdfReadError, Report, read_pdf
+from audit_intelligence.passages import Passage, find_passages, find_sentences
+from audit_intelligence.pdf_reader import BODY, PdfReadError, Report, read_pdf
 
 RECOMMENDATION = "recommendation"
 CONCLUSION = "conclusion"
@@ -47,15 +47,7 @@ _RULES = {
 }
 
 _KEY_CHAPTERS = re.compile(r"sammanfattning|slutsats", re.IGNORECASE)
-_SKIPPED_CHAPTERS = re.compile(r"^(?:innehåll|ordlista|referens|käll)", re.IGNORECASE)
 _BULLET = re.compile(r"^[•▪●‣–]\s*")
-
-# A full stop after these does not end a sentence.
-_ABBREVIATIONS = re.compile(
-    r"(?:\b(?:bl\.a|t\.ex|m\.m|m\.fl|s\.k|d\.v\.s|dvs|osv|etc|ca|jfr|kap|nr|prop|bet|skr|rskr|dnr|utg\.omr|resp|s)"
-    r"|\b[A-ZÅÄÖ])\.$",
-    re.IGNORECASE,
-)
 
 
 @dataclass(frozen=True)
@@ -69,74 +61,11 @@ class Finding:
     is_key: bool  # True in the summary or the conclusions, where the auditor states its results.
 
 
-@dataclass(frozen=True)
-class _Passage:
-    """Text that belongs together, and where in it each page starts."""
-
-    text: str
-    page_starts: tuple[tuple[int, int], ...]  # (position in text, page)
-    headings: tuple[str, ...]  # From chapter down to the nearest heading.
-    kind: str
-
-    def pages(self, start: int, end: int) -> tuple[int, ...]:
-        result = []
-        for index, (position, page) in enumerate(self.page_starts):
-            next_position = self.page_starts[index + 1][0] if index + 1 < len(self.page_starts) else len(self.text)
-            if position < end and next_position > start and page not in result:
-                result.append(page)
-        return tuple(result)
-
-
-def _passages(report: Report) -> list[_Passage]:
-    """Combine paragraphs that were split, for example by a page break, and note the headings above them."""
-    passages: list[_Passage] = []
-    headings: list[tuple[float, str]] = []
-    open_body: int | None = None  # Index of the body passage that the next paragraph may continue.
-
-    for paragraph in report.paragraphs:
-        if paragraph.kind == HEADING:
-            headings = [item for item in headings if item[0] > paragraph.size]
-            headings.append((paragraph.size, paragraph.text))
-            open_body = None
-        elif paragraph.kind == BODY:
-            previous = passages[open_body] if open_body is not None else None
-            if previous and paragraph.text[0].islower() and not re.search(r"[.!?:]$", previous.text):
-                start = len(previous.text) + 1
-                passages[open_body] = replace(
-                    previous,
-                    text=f"{previous.text} {paragraph.text}",
-                    page_starts=(*previous.page_starts, (start, paragraph.page)),
-                )
-                continue
-            open_body = len(passages)
-            passages.append(_passage(paragraph, headings))
-        else:
-            passages.append(_passage(paragraph, headings))
-    return passages
-
-
-def _passage(paragraph: Paragraph, headings: list[tuple[float, str]]) -> _Passage:
-    titles = tuple(title for _, title in headings)
-    return _Passage(paragraph.text, ((0, paragraph.page),), titles, paragraph.kind)
-
-
-def _sentences(text: str) -> Iterator[tuple[int, int]]:
-    """Yield the start and end position of each sentence."""
-    start = 0
-    for match in re.finditer(r"[.!?][\"”)]?(?=\s+[\"”(]?[A-ZÅÄÖ0-9])", text):
-        if text[match.start()] == "." and _ABBREVIATIONS.search(text[start : match.start() + 1]):
-            continue
-        yield start, match.end()
-        start = match.end() + 1
-    if start < len(text):
-        yield start, len(text)
-
-
 def analyse(report: Report) -> list[Finding]:
     """Return all findings in the order they appear. A quote that is repeated gives one finding with all pages."""
     findings: dict[tuple[str, str], Finding] = {}
 
-    def add(category: str, text: str, pages: tuple[int, ...], passage: _Passage) -> None:
+    def add(category: str, text: str, pages: tuple[int, ...], passage: Passage) -> None:
         section = passage.headings[-1] if passage.headings else ""
         is_key = any(_KEY_CHAPTERS.search(title) for title in passage.headings)
         known = findings.get((category, text))
@@ -148,10 +77,7 @@ def analyse(report: Report) -> list[Finding]:
         else:
             findings[category, text] = Finding(category, text, pages, section, is_key)
 
-    for passage in _passages(report):
-        if any(_SKIPPED_CHAPTERS.search(title) for title in passage.headings):
-            continue
-
+    for passage in find_passages(report):
         bullet = _BULLET.match(passage.text)
         # The heading may have a subheading for the recipient, such as "Till regeringen".
         in_recommendations = any("rekommendation" in title.lower() for title in passage.headings[-2:])
@@ -159,7 +85,7 @@ def analyse(report: Report) -> list[Finding]:
             add(RECOMMENDATION, passage.text[bullet.end() :], passage.pages(0, len(passage.text)), passage)
             continue
 
-        for start, end in _sentences(passage.text):
+        for start, end in find_sentences(passage.text):
             sentence = passage.text[start:end].strip()
             for category, rule in _RULES.items():
                 # Notes, captions and tables are only searched for amounts, and only in full sentences.
