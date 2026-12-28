@@ -2,7 +2,8 @@
 
 AI-powered analysis of Swedish public sector audit reports.
 
-> **Status:** early development. The project structure is in place; no analysis features are implemented yet.
+> **Status:** early development. PDF reports can be read page by page. Analysis and AI features are not
+> implemented yet.
 
 ## Purpose
 
@@ -50,10 +51,28 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
+## Usage
+
+Download the report as described in [data/reports/README.md](data/reports/README.md). Show a summary of the file, or
+the text of one page:
+
+```powershell
+python -m audit_intelligence.pdf_reader data/reports/rir-2026-29.pdf
+python -m audit_intelligence.pdf_reader data/reports/rir-2026-29.pdf --page 4
+```
+
+Page numbers are positions in the PDF file, starting at 1. They can differ from the numbers printed on the pages.
+
+Run the tests:
+
+```powershell
+python -m pytest
+```
+
 ## Roadmap
 
 - [x] 1. Project structure
-- [ ] 2. PDF ingestion
+- [x] 2. PDF ingestion
 - [ ] 3. Document analysis
 - [ ] 4. Local AI with source references
 - [ ] 5. User interface
